@@ -1,115 +1,95 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { HiOutlineMenu } from "react-icons/hi";
 import { RiCloseLine } from "react-icons/ri";
-import { FaClipboardList } from "react-icons/fa";
-import { BsPeopleFill } from "react-icons/bs";
-import { FaMoneyBillTransfer } from "react-icons/fa6";
-import { IoCarSport } from "react-icons/io5";
-import { GrUserAdmin } from "react-icons/gr";
+import { FaBus, FaUsers, FaChartBar } from "react-icons/fa";
+import { FaTicket } from "react-icons/fa6";
 import { CgLogOut } from "react-icons/cg";
-
-// here should be the logo
-// import { logo } from "../assets";
+import { useAuth } from "../../../context/AuthContext";
 
 const links = [
-  { name: "Products", to: "/Dashboard/Products", icon: FaClipboardList },
-  {
-    name: "Orders",
-    to: "/Dashboard/orders",
-    icon: FaMoneyBillTransfer,
-  },
-];
-// Section 2
-const linksTwo = [
-  { name: "Users", to: "/Dashboard/Users", icon: GrUserAdmin },
-  { name: "Logout", to: "/", icon: CgLogOut },
+  { name: "الإحصائيات", to: "/Dashboard", icon: FaChartBar, end: true },
+  { name: "الرحلات", to: "/Dashboard/Products", icon: FaBus },
+  { name: "المستخدمون", to: "/Dashboard/Users", icon: FaUsers },
 ];
 
-const NavLinks = ({ handleClick }) => (
-  <div className="mt-4 ">
-    <p className="ml-4 font-semibold text-sm">Menu List</p>
-    <ul>
-      {links.map((item) => (
-        <li key={item.name}>
-          <NavLink
-            to={item.to}
-            className={({ isActive }) =>
-              `flex flex-row items-center p-3 m-2 text-md font-medium rounded-lg transition-colors duration-200 ${
-                isActive
-                  ? "bg-slate-700 text-gray-800 shadow-md"
-                  : "text-gray-900 hover:bg-slate-400 hover:text-gray-900"
-              }`
-            }
-            onClick={() => handleClick && handleClick()}
-          >
-            <item.icon className="w-5 h-5 mr-3" />
-            {item.name}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
+const NavLinks = ({ handleClick }) => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
-    <div className="mt-[2.2rem]">
-      <p className="ml-4 font-semibold text-sm">Settings</p>
-      <ul>
-        {linksTwo.map((item) => (
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+    handleClick?.();
+  };
+
+  return (
+    <div className="mt-6 flex flex-col flex-1">
+      <p className="px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">القائمة</p>
+      <ul className="flex flex-col gap-1">
+        {links.map((item) => (
           <li key={item.name}>
             <NavLink
               to={item.to}
+              end={item.end}
               className={({ isActive }) =>
-                `flex flex-row items-center p-3 m-2 text-md font-medium rounded-lg transition-colors duration-200 ${
+                `flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors duration-200 ${
                   isActive
-                    ? "bg-slate-700 text-gray-800 shadow-md"
-                    : "text-gray-900 hover:bg-slate-400 hover:text-gray-900"
+                    ? "bg-sky-600 text-white shadow"
+                    : "text-gray-700 hover:bg-sky-50 hover:text-sky-700"
                 }`
               }
-              onClick={() => handleClick && handleClick()}
+              onClick={() => handleClick?.()}
             >
-              <item.icon className="w-5 h-5 mr-3" />
+              <item.icon className="w-5 h-5" />
               {item.name}
             </NavLink>
           </li>
         ))}
       </ul>
+
+      <div className="mt-auto pt-6 border-t border-gray-200">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-red-600 hover:bg-red-50 font-medium transition-colors"
+        >
+          <CgLogOut className="w-5 h-5" />
+          تسجيل الخروج
+        </button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const Sidebar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <>
-      <div className="md:flex hidden flex-col w-[240px] py-3   px-.5 bg-slate-400 border-r-[#ffffffb0] md:border-r-black">
-        <Link to="/" className="text-center text-slate-800 font-bold">
-          {/* <img src={logo} alt="logo" className="w-full h-14 object-contain" /> */}
-          Medi Shop
+      {/* Desktop sidebar */}
+      <div className="md:flex hidden flex-col w-[240px] h-screen bg-white border-l border-gray-200 py-5 px-3 shadow-sm">
+        <Link to="/" className="text-center text-sky-700 font-bold text-lg mb-4 px-3">
+          🚌 لوحة التحكم
         </Link>
         <NavLinks />
       </div>
 
-      {/* Mobile sidebar */}
-      <div className="absolute md:hidden block top-6 right-3">
+      {/* Mobile toggle */}
+      <div className="absolute md:hidden block top-4 right-4 z-20">
         {!mobileMenuOpen ? (
-          <HiOutlineMenu
-            className="w-6 h-6 mr-2 text-purple-950"
-            onClick={() => setMobileMenuOpen(true)}
-          />
+          <HiOutlineMenu className="w-7 h-7 text-sky-700 cursor-pointer" onClick={() => setMobileMenuOpen(true)} />
         ) : (
-          <RiCloseLine
-            className="w-6 h-6 mr-2 text-white"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+          <RiCloseLine className="w-7 h-7 text-white cursor-pointer" onClick={() => setMobileMenuOpen(false)} />
         )}
       </div>
 
+      {/* Mobile sidebar */}
       <div
-        className={`absolute top-0 h-screen w-2/3 bg-gradient-to-tl from-white/10 to-[#483D8B] backdrop-blur-lg z-10 p-6 md:hidden smooth-transition ${
-          mobileMenuOpen ? "left-0" : "-left-full"
+        className={`absolute top-0 h-screen w-64 bg-white z-10 p-5 flex flex-col shadow-xl md:hidden transition-all duration-300 ${
+          mobileMenuOpen ? "right-0" : "-right-full"
         }`}
       >
-        {/* <img src={logo} alt="logo" className="w-full h-14 object-contain" /> */}
+        <p className="text-sky-700 font-bold text-lg mb-4">🚌 لوحة التحكم</p>
         <NavLinks handleClick={() => setMobileMenuOpen(false)} />
       </div>
     </>

@@ -1,231 +1,126 @@
 import { useState, useMemo } from "react";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { PencilIcon, UserPlusIcon } from "@heroicons/react/24/solid";
-import { useData } from "../../DashboardComponents/DataContext";
-import { toast } from "react-toastify";
-import {
-  Card,
-  CardHeader,
-  Input,
-  Typography,
-  Button,
-  CardBody,
-  CardFooter,
-  IconButton,
-  Tooltip,
-} from "@material-tailwind/react";
-import { RiDeleteBack2Fill } from "react-icons/ri";
 import { Link } from "react-router-dom";
-
-const TABLE_HEAD = [
-  "UserID",
-  "UserName",
-  "Email",
-  "Admin Status",
-  "Edit",
-  "Delete",
-];
+import { toast } from "react-toastify";
+import { FaSearch, FaUserPlus, FaEdit, FaTrash, FaToggleOn, FaToggleOff } from "react-icons/fa";
+import { useData } from "../../DashboardComponents/DataContext";
+import api from "../../../../services/api";
 
 const UsersList = () => {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [search, setSearch] = useState("");
   const { usersData, fetchUsers } = useData();
 
-  const filteredUsers = useMemo(() => {
-    if (!searchTerm.trim()) return usersData || [];
-
-    const term = searchTerm.toLowerCase();
-
-    return (usersData || []).filter((user) => {
-      return (
-        (user.UserName && String(user.UserName).toLowerCase().includes(term)) ||
-        (user.Email && String(user.Email).toLowerCase().includes(term))
-      );
-    });
-  }, [usersData, searchTerm]);
+  const filtered = useMemo(() => {
+    const t = search.toLowerCase();
+    return (usersData || []).filter(
+      (u) =>
+        u.fullName?.toLowerCase().includes(t) ||
+        u.email?.toLowerCase().includes(t) ||
+        u.phone?.includes(t)
+    );
+  }, [usersData, search]);
 
   const handleDelete = async (id) => {
-    const userConfirmed = window.confirm(
-      "Are you sure you want to delete this user?"
-    );
-    if (!userConfirmed) return;
-
+    if (!window.confirm("هل أنت متأكد من حذف هذا المستخدم؟")) return;
     try {
-      const response = await fetch(
-        `https://med-api-wine.vercel.app/api/users/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const contentLength = response.headers.get("content-length");
-      if (contentLength && parseInt(contentLength) > 0) {
-        await response.json();
-      }
-
-      toast.success("User deleted successfully");
-      fetchUsers(); // Refresh user list
-    } catch (error) {
-      console.error("Delete error:", error);
-      toast.error(error.message || "Failed to delete user");
+      await api.delete(`/users/${id}`);
+      toast.success("تم حذف المستخدم بنجاح");
+      fetchUsers();
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "فشل الحذف");
     }
   };
 
-  const clearSearch = () => setSearchTerm("");
+  const handleToggle = async (id) => {
+    try {
+      await api.patch(`/users/${id}/toggle-status`);
+      toast.success("تم تحديث الحالة");
+      fetchUsers();
+    } catch (e) {
+      toast.error("فشل تحديث الحالة");
+    }
+  };
 
   return (
-    <Card className="h-full w-full">
-      <CardHeader floated={false} shadow={false} className="rounded-none">
-        <div className="mb-8 flex items-center justify-between gap-8">
-          <div>
-            <Typography variant="h5" color="blue-gray">
-              Users list
-            </Typography>
-            <Typography color="gray" className="mt-1 font-normal">
-              See information about all users
-            </Typography>
-          </div>
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <Button variant="outlined" size="sm" onClick={clearSearch}>
-              View all
-            </Button>
-            <Link to={`/Dashboard/Users/addnew`}>
-              <Button
-                className="flex items-center gap-3 text-blue-700"
-                size="sm"
-              >
-                <UserPlusIcon
-                  strokeWidth={2}
-                  className="h-4 w-4 text-blue-700"
-                />
-                Add User
-              </Button>
-            </Link>
-          </div>
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800">المستخدمون</h2>
+          <p className="text-gray-500 text-sm mt-1">{usersData.length} مستخدم إجمالاً</p>
         </div>
-        <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-          <div className="w-full md:w-72">
-            <Input
-              label="Search by User Name or Email"
-              name="filter"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              icon={<MagnifyingGlassIcon className="h-5 w-5" />}
-            />
-          </div>
-        </div>
-      </CardHeader>
-      <CardBody className="overflow-scroll px-0">
-        <table className="mt-4 w-full min-w-max table-auto text-left">
-          <thead>
-            <tr>
-              {TABLE_HEAD.map((head) => (
-                <th
-                  key={head}
-                  className="border-y border-blue-gray-100 bg-blue-gray-50/50 p-4"
-                >
-                  <Typography
-                    variant="small"
-                    color="blue-gray"
-                    className="font-normal leading-none opacity-70"
-                  >
-                    {head}
-                  </Typography>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredUsers.map((row, index) => {
-              const isLast = index === filteredUsers.length - 1;
-              const classes = isLast
-                ? "p-4"
-                : "p-4 border-b border-blue-gray-50";
+        <Link
+          to="/Dashboard/Users/addnew"
+          className="flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-xl transition-colors"
+        >
+          <FaUserPlus /> إضافة مستخدم
+        </Link>
+      </div>
 
-              return (
-                <tr key={row._id}>
-                  <td className={classes}>
-                    <Typography
-                      variant="small"
-                      color="blue-gray"
-                      className="font-normal"
-                    >
-                      {row._id || "N/A"}
-                    </Typography>
-                  </td>
-                  <td className={classes}>
-                    <Typography
-                      variant="small"
-                      color="blue-gray"
-                      className="font-normal"
-                    >
-                      {row.UserName || "N/A"}
-                    </Typography>
-                  </td>
-                  <td className={classes}>
-                    <Typography
-                      variant="small"
-                      color="blue-gray"
-                      className="font-normal"
-                    >
-                      {row.Email || "N/A"}
-                    </Typography>
-                  </td>
-                  <td className={classes}>
-                    <Typography
-                      variant="small"
-                      color="blue-gray"
-                      className="font-normal"
-                    >
-                      {row.IsAdmin ? "Admin" : "User"}
-                    </Typography>
-                  </td>
-                  <td className={classes}>
-                    <Link to={`/Dashboard/Users/Update/${row._id}`}>
-                      <Tooltip content="Edit User">
-                        <button variant="text">
-                          <PencilIcon className="h-6 w-6 text-blue-700" />
-                        </button>
-                      </Tooltip>
-                    </Link>
-                  </td>
-                  <td className={classes}>
-                    <Tooltip content="Delete">
-                      <button
-                        variant="text"
-                        onClick={() => handleDelete(row._id)}
-                      >
-                        <RiDeleteBack2Fill className="h-6 w-6 text-red-700" />
-                      </button>
-                    </Tooltip>
-                  </td>
+      {/* Search */}
+      <div className="relative mb-5 max-w-sm">
+        <FaSearch className="absolute right-3 top-3 text-gray-400" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="بحث بالاسم أو البريد أو الهاتف..."
+          className="w-full border rounded-xl pr-10 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400"
+        />
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-right">
+            <thead className="bg-gray-50 border-b">
+              <tr>
+                {["الاسم", "البريد الإلكتروني", "الهاتف", "الدور", "الحالة", "إجراءات"].map((h) => (
+                  <th key={h} className="px-5 py-3 text-xs font-semibold text-gray-500 uppercase">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-12 text-gray-400">لا توجد نتائج</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </CardBody>
-      <CardFooter className="flex items-center justify-between border-t border-blue-gray-50 p-4">
-        <Typography variant="small" color="blue-gray" className="font-normal">
-          Page 1 of 10
-          {filteredUsers.length > 0 ? ` (${filteredUsers.length} total)` : ""}
-        </Typography>
-        <div className="flex gap-2">
-          <Button variant="outlined" size="sm">
-            Previous
-          </Button>
-          <Button variant="outlined" size="sm">
-            Next
-          </Button>
+              ) : (
+                filtered.map((u) => (
+                  <tr key={u._id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-5 py-4 font-medium text-gray-800">{u.fullName || "—"}</td>
+                    <td className="px-5 py-4 text-gray-600 text-sm">{u.email}</td>
+                    <td className="px-5 py-4 text-gray-600 text-sm">{u.phone || "—"}</td>
+                    <td className="px-5 py-4">
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
+                        u.role === "admin" ? "bg-purple-100 text-purple-700" : "bg-sky-100 text-sky-700"
+                      }`}>
+                        {u.role === "admin" ? "مدير" : "مستخدم"}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <button onClick={() => handleToggle(u._id)} title="تبديل الحالة">
+                        {u.isActive
+                          ? <FaToggleOn className="text-green-500 text-2xl" />
+                          : <FaToggleOff className="text-gray-400 text-2xl" />
+                        }
+                      </button>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <Link to={`/Dashboard/Users/Update/${u._id}`}>
+                          <FaEdit className="text-blue-600 hover:text-blue-800 text-lg" />
+                        </Link>
+                        <button onClick={() => handleDelete(u._id)}>
+                          <FaTrash className="text-red-500 hover:text-red-700 text-lg" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 };
 

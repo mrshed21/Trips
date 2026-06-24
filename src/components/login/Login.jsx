@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { FaUser, FaLock, FaHome } from "react-icons/fa";
+import { FaUser, FaLock } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
-import "./LoginRegistter.css";
 
 /**
  * Login
@@ -70,80 +69,49 @@ const Login = () => {
   };
 
   return (
-    <div className="body-login wrapper">
-      <div className="form-box">
-        <form className="formLogin" onSubmit={handleSubmit}>
-          <Link to="/">
-            <FaHome className="ReturnToHome" />
-          </Link>
+    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-10">
+      <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8">
+        <h1 className="text-3xl font-bold text-center text-gray-800 dark:text-white mb-6">تسجيل الدخول</h1>
 
-          <h1 className="text-black">تسجيل دخول</h1>
+        {error && (
+          <p role="alert" className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-center mb-4">
+            {error}
+          </p>
+        )}
 
-          <div className="input-box">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="relative">
+            <FaUser className="absolute right-3 top-3.5 text-gray-400" />
             <input
-              type="email"
-              placeholder="Email"
-              required
-              name="email"
-              value={form.email}
-              onChange={handleChange}
-              autoComplete="email"
-              disabled={loading}
+              type="email" name="email" value={form.email}
+              onChange={handleChange} placeholder="البريد الإلكتروني"
+              autoComplete="email" required disabled={loading}
+              className="w-full border rounded-xl pr-10 px-4 py-3 dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400"
             />
-            <FaUser className="icon" />
           </div>
 
-          <div className="input-box">
+          <div className="relative">
+            <FaLock className="absolute right-3 top-3.5 text-gray-400" />
             <input
-              type="password"
-              placeholder="Password"
-              required
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              autoComplete="current-password"
-              disabled={loading}
+              type="password" name="password" value={form.password}
+              onChange={handleChange} placeholder="كلمة المرور"
+              autoComplete="current-password" required disabled={loading}
+              className="w-full border rounded-xl pr-10 px-4 py-3 dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400"
             />
-            <FaLock className="icon" />
           </div>
 
-          {/* Error message */}
-          {error && (
-            <p
-              role="alert"
-              style={{
-                color: "#dc2626",
-                background: "#fee2e2",
-                border: "1px solid #fecaca",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                fontSize: "0.9rem",
-                textAlign: "center",
-                width: "100%",
-                marginBottom: "10px",
-              }}
-            >
-              {error}
-            </p>
-          )}
-
-          <div className="remeber-forgot">
-            <label>
-              <input type="checkbox" disabled={loading} /> ذكرني
-            </label>
-            <a href="#">نسيت كلمة السر</a>
-          </div>
-
-          <button type="submit" disabled={loading}>
-            {loading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
+          <button
+            type="submit" disabled={loading}
+            className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors text-lg mt-1"
+          >
+            {loading ? "جارٍ تسجيل الدخول..." : "دخول"}
           </button>
-
-          <div className="register-link">
-            <p>
-              ليس لديك حساب؟ <Link to="/register">تسجيل</Link>
-            </p>
-          </div>
         </form>
+
+        <p className="text-center text-gray-600 dark:text-gray-300 mt-5">
+          ليس لديك حساب؟{" "}
+          <Link to="/register" className="text-sky-600 font-semibold hover:underline">إنشاء حساب</Link>
+        </p>
       </div>
     </div>
   );

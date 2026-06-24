@@ -1,65 +1,51 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
+import api from "../../../services/api";
 
-// 1. Create the context
 const DataContext = createContext();
 
-// 2. Create the provider
 export const DataProvider = ({ children }) => {
   const [usersData, setUsersData] = useState([]);
-  const [productsData, setProductsData] = useState([]);
+  const [tripsData, setTripsData] = useState([]);
+  const [stats, setStats] = useState(null);
 
-  // Fetching Products data form API
-  const fetchProducts = async () => {
+  const fetchUsers = async () => {
     try {
-      const response = await fetch(
-        "https://med-api-wine.vercel.app/api/products/"
-      );
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-      const result = await response.json();
-      setProductsData(result);
-    } catch (error) {
-      console.error("Fetch error:", error);
-    } finally {
+      const res = await api.get("/users?limit=100");
+      setUsersData(res.data?.users ?? res.data ?? []);
+    } catch (e) {
+      console.error("fetchUsers:", e);
     }
   };
 
-  // Fetching Users data form API
-  const fetchUsers = async () => {
+  const fetchTrips = async () => {
     try {
-      const response = await fetch(
-        "https://med-api-wine.vercel.app/api/users/"
-      );
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-      const result = await response.json();
-      setUsersData(result);
-    } catch (error) {
-      console.error("Fetch error:", error);
-    } finally {
+      const res = await api.get("/trips?limit=100");
+      setTripsData(res.data?.trips ?? res.data ?? []);
+    } catch (e) {
+      console.error("fetchTrips:", e);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const res = await api.get("/bookings/stats");
+      setStats(res.data?.stats ?? res.data ?? null);
+    } catch (e) {
+      console.error("fetchStats:", e);
     }
   };
 
   useEffect(() => {
-    fetchProducts();
     fetchUsers();
+    fetchTrips();
+    fetchStats();
   }, []);
 
   return (
-    <DataContext.Provider
-      value={{
-        productsData,
-        fetchProducts,
-        usersData,
-        fetchUsers,
-      }}
-    >
+    <DataContext.Provider value={{ usersData, fetchUsers, tripsData, fetchTrips, stats, fetchStats }}>
       {children}
     </DataContext.Provider>
   );
 };
 
-// 3. Custom hook to use data
 export const useData = () => useContext(DataContext);

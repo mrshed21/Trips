@@ -26,7 +26,7 @@ const ProductsData = [
 ];
 const BestTrips= ({ handleOrderPopup }) => {
   return (
-    <div>
+    <div className="py-14">
       <div className="container">
         {/* Header section */}
         <div className="text-left mb-24">

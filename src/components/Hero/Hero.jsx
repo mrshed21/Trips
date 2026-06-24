@@ -47,12 +47,12 @@ const Hero = ({ handleOrderPopup }) => {
             <div key={id} className="px-4">
               <div className="grid grid-cols-1 sm:grid-cols-2">
                 {/* text content section */}
-                <div className="flex flex-col justify-center gap-4 pt-12 sm:pt-0 text-center sm:text-left order-2 sm:order-1 relative z-10">
+                <div className="flex flex-col justify-center gap-4 pt-12 sm:pt-0 text-center sm:text-right order-2 sm:order-1 relative z-10">
                   <h1
                     data-aos="zoom-out"
                     data-aos-duration="500"
                     data-aos-once="true"
-                    className="text-5xl sm:text-6xl lg:text-7xl font-bold"
+                    className="text-3xl sm:text-5xl lg:text-6xl font-bold leading-snug"
                   >
                     {data.title}
                   </h1>
@@ -60,7 +60,7 @@ const Hero = ({ handleOrderPopup }) => {
                     data-aos="fade-up"
                     data-aos-duration="500"
                     data-aos-delay="100"
-                    className="text-2xl"
+                    className="text-base sm:text-xl text-gray-600 dark:text-gray-300"
                   >
                     {data.description}
                   </p>

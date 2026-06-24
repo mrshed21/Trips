@@ -40,14 +40,11 @@ api.interceptors.response.use(
     const status = error?.response?.status;
 
     if (status === 401) {
-      // Token invalid/expired/missing: clear the session and bounce to login.
+      // Clear stale token but do NOT force-redirect here.
+      // Public pages should stay accessible without login.
+      // ProtectedRoute / AdminRoute handle redirecting auth-required pages.
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
-
-      // Avoid stacking multiple redirects if we are already on /login.
-      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
     }
 
     return Promise.reject(error);

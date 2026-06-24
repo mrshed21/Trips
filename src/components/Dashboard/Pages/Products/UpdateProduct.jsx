@@ -1,316 +1,118 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useData } from "../../DashboardComponents/DataContext";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import {
-  Card,
-  CardHeader,
-  CardBody,
-  CardFooter,
-  Input,
-  Button,
-  Textarea,
-  Checkbox,
-  Typography,
-  Spinner,
-} from "@material-tailwind/react";
-import { ArrowLeftIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { IoArrowBackSharp } from "react-icons/io5";
+import { useData } from "../../DashboardComponents/DataContext";
+import api from "../../../../services/api";
 
 const UpdateProduct = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { fetchProducts } = useData();
-  const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
-  const [imagePreview, setImagePreview] = useState("");
-
-  const [formData, setFormData] = useState({
-    Name: "",
-    Description: "",
-    Price: "",
-    Amount: "",
-    Category: "non-electronic",
-    Image: "",
+  const { tripsData, fetchTrips } = useData();
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    departureCity: "", arrivalCity: "",
+    departureDate: "", departureTime: "", arrivalTime: "",
+    price: "", totalSeats: "", description: "", status: "active",
   });
 
-  const [errors, setErrors] = useState({});
-
-  /* ================= FETCH PRODUCT ================= */
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const response = await fetch(
-          `https://med-api-wine.vercel.app/api/products/${id}`
-        );
-
-        if (!response.ok) throw new Error();
-
-        const data = await response.json();
-        const product = data.product || data.data || data;
-
-        setFormData({
-          Name: product.Name ?? product.name ?? "",
-          Description: product.Description ?? product.description ?? "",
-          Price: product.Price?.toString() ?? product.price?.toString() ?? "",
-          Amount:
-            product.Amount?.toString() ?? product.amount?.toString() ?? "",
-          Category: product.Category ?? product.category ?? "non-electronic",
-          Image: product.Image ?? product.image ?? "",
-        });
-
-        setImagePreview(product.Image ?? product.image ?? "");
-      } catch {
-        toast.error("Failed to load product");
-        navigate("/Dashboard/Products");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProduct();
-  }, [id, navigate]);
-
-  /* ================= HELPERS ================= */
-  const isValidUrl = (value) => {
-    try {
-      new URL(value);
-      return true;
-    } catch {
-      return false;
+    const trip = tripsData.find((t) => t._id === id);
+    if (trip) {
+      setForm({
+        departureCity: trip.departureCity ?? "",
+        arrivalCity: trip.arrivalCity ?? "",
+        departureDate: trip.departureDate?.slice(0, 10) ?? "",
+        departureTime: trip.departureTime ?? "",
+        arrivalTime: trip.arrivalTime ?? "",
+        price: trip.price ?? "",
+        totalSeats: trip.totalSeats ?? "",
+        description: trip.description ?? "",
+        status: trip.status ?? "active",
+      });
     }
-  };
+  }, [id, tripsData]);
 
-  const validateForm = () => {
-    const newErrors = {};
-    if (!formData.Name.trim()) newErrors.Name = "Name required";
-    if (!formData.Description.trim())
-      newErrors.Description = "Description required";
-    if (!formData.Price || Number(formData.Price) <= 0)
-      newErrors.Price = "Invalid price";
-    if (formData.Amount === "" || Number(formData.Amount) < 0)
-      newErrors.Amount = "Invalid amount";
-    if (!formData.Image.trim()) newErrors.Image = "Image required";
-    else if (!isValidUrl(formData.Image)) newErrors.Image = "Invalid image URL";
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  /* ================= HANDLERS ================= */
-  const handleInputChange = (e) => {
+  const handleChange = (e) => {
     const { name, value } = e.target;
-
-    setFormData((p) => ({ ...p, [name]: value }));
-    if (errors[name]) setErrors((p) => ({ ...p, [name]: "" }));
-
-    if (name === "Image" && isValidUrl(value)) {
-      setImagePreview(value);
-    }
+    setForm((p) => ({ ...p, [name]: value }));
   };
 
-  const handleCategoryChange = (checked) => {
-    setFormData((p) => ({
-      ...p,
-      Category: checked ? "electronic" : "non-electronic",
-    }));
-  };
-
-  /* ================= UPDATE ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
-
+    setLoading(true);
     try {
-      setUpdating(true);
-
-      const payload = {
-        ...formData,
-        Price: Number(formData.Price),
-        Amount: Number(formData.Amount),
-      };
-
-      const response = await fetch(
-        `https://med-api-wine.vercel.app/api/products/${id}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        }
-      );
-
-      if (!response.ok) throw new Error();
-
-      toast.success("Product updated");
-      fetchProducts();
+      await api.patch(`/trips/${id}`, { ...form, price: Number(form.price), totalSeats: Number(form.totalSeats) });
+      toast.success("تم تحديث الرحلة بنجاح");
+      fetchTrips();
       navigate("/Dashboard/Products");
-    } catch {
-      toast.error("Update failed");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "فشل التحديث");
     } finally {
-      setUpdating(false);
+      setLoading(false);
     }
   };
 
-  /* ================= DELETE ================= */
-  const handleDelete = async () => {
-    if (!window.confirm("Delete product permanently?")) return;
+  const fields = [
+    [{ name: "departureCity", label: "مدينة المغادرة" }, { name: "arrivalCity", label: "مدينة الوصول" }],
+    [{ name: "departureDate", label: "تاريخ الرحلة", type: "date" }],
+    [{ name: "departureTime", label: "وقت الانطلاق", type: "time" }, { name: "arrivalTime", label: "وقت الوصول", type: "time" }],
+    [{ name: "price", label: "السعر (ل.س)", type: "number" }, { name: "totalSeats", label: "عدد المقاعد الكلي", type: "number" }],
+  ];
 
-    try {
-      const response = await fetch(
-        `https://med-api-wine.vercel.app/api/products/${id}`,
-        { method: "DELETE" }
-      );
-
-      if (!response.ok) throw new Error();
-
-      toast.success("Product deleted");
-      navigate("/Dashboard/Products");
-    } catch {
-      toast.error("Delete failed");
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <Spinner className="h-10 w-10" />
-      </div>
-    );
-  }
-
-  /* ================= JSX ================= */
   return (
-    <div className="p-4 md:p-6">
-      <Button variant="text" onClick={() => navigate("/Dashboard/Products")}>
-        <ArrowLeftIcon className="h-4 w-4 inline mr-1" />
-        Back
-      </Button>
+    <div className="p-6 max-w-2xl">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-gray-800">تعديل الرحلة</h2>
+        <Link to="/Dashboard/Products" className="flex items-center gap-1 text-sky-600 hover:text-sky-800">
+          <IoArrowBackSharp /> رجوع
+        </Link>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-        {/* FORM */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardHeader shadow={false}>
-              <Typography variant="h4">Edit Product</Typography>
-            </CardHeader>
-
-            <form onSubmit={handleSubmit}>
-              <CardBody className="grid gap-5">
-                <Input
-                  label="Product Name"
-                  name="Name"
-                  value={formData.Name}
-                  onChange={handleInputChange}
-                  error={!!errors.Name}
-                />
-
-                <Textarea
-                  label="Description"
-                  name="Description"
-                  value={formData.Description}
-                  onChange={handleInputChange}
-                  error={!!errors.Description}
-                />
-
-                <Input
-                  type="number"
-                  label="Price"
-                  name="Price"
-                  value={formData.Price}
-                  onChange={handleInputChange}
-                  error={!!errors.Price}
-                />
-
-                <Input
-                  type="number"
-                  label="Amount"
-                  name="Amount"
-                  value={formData.Amount}
-                  onChange={handleInputChange}
-                  error={!!errors.Amount}
-                />
-
-                <Input
-                  label="Image URL"
-                  name="Image"
-                  value={formData.Image}
-                  onChange={handleInputChange}
-                  icon={<PhotoIcon className="h-5 w-5" />}
-                  error={!!errors.Image}
-                />
-
-                <Checkbox
-                  checked={formData.Category === "electronic"}
-                  onChange={(e) => handleCategoryChange(e.target.checked)}
-                  label="Electronic product"
-                />
-              </CardBody>
-
-              <CardFooter className="flex gap-4">
-                <Button variant="outlined" color="red" onClick={handleDelete}>
-                  Delete
-                </Button>
-                <Button
-                  className="bg-blue-500 hover:bg-blue-600 text-white"
-                  type="submit"
-                  disabled={updating}
-                >
-                  {updating ? "Updating..." : "Update"}
-                </Button>
-              </CardFooter>
-            </form>
-          </Card>
-        </div>
-
-        {/* PREVIEW */}
-        <div className="lg:col-span-1">
-          <Card className="sticky top-6">
-            <CardHeader shadow={false}>
-              <Typography variant="h5">Product Preview</Typography>
-            </CardHeader>
-
-            <CardBody className="space-y-4">
-              <div className="h-48 rounded border overflow-hidden bg-gray-50">
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="preview"
-                    className="w-full h-full object-cover"
-                    onError={(e) =>
-                      (e.target.src =
-                        "https://via.placeholder.com/400x300?text=No+Image")
-                    }
+      <div className="bg-white rounded-2xl shadow-sm p-6">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          {fields.map((row, i) => (
+            <div key={i} className={`grid gap-4 ${row.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+              {row.map(({ name, label, type = "text" }) => (
+                <div key={name}>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+                  <input
+                    name={name} type={type} value={form[name]}
+                    onChange={handleChange} required
+                    className="w-full border rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400"
                   />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <PhotoIcon className="h-12 w-12 text-gray-300" />
-                  </div>
-                )}
-              </div>
+                </div>
+              ))}
+            </div>
+          ))}
 
-              <Typography variant="h6">
-                {formData.Name || "Product Name"}
-              </Typography>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">الحالة</label>
+            <select
+              name="status" value={form.status} onChange={handleChange}
+              className="w-full border rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            >
+              <option value="active">نشطة</option>
+              <option value="inactive">متوقفة</option>
+              <option value="completed">مكتملة</option>
+            </select>
+          </div>
 
-              <Typography color="gray" className="text-sm">
-                {formData.Description || "Product description"}
-              </Typography>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">وصف الرحلة (اختياري)</label>
+            <textarea
+              name="description" value={form.description} onChange={handleChange} rows={3}
+              className="w-full border rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 resize-none"
+            />
+          </div>
 
-              <Typography className="font-bold text-green-600">
-                {formData.Price
-                  ? `${Number(formData.Price).toLocaleString()} USD`
-                  : "0 USD"}
-              </Typography>
-
-              <Typography className="text-sm">
-                Stock: {formData.Amount || 0}
-              </Typography>
-
-              <Typography className="text-xs uppercase font-semibold">
-                {formData.Category}
-              </Typography>
-            </CardBody>
-          </Card>
-        </div>
+          <button
+            type="submit" disabled={loading}
+            className="bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors"
+          >
+            {loading ? "جارٍ الحفظ..." : "حفظ التغييرات"}
+          </button>
+        </form>
       </div>
     </div>
   );

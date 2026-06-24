@@ -1,108 +1,86 @@
-import "./LoginRegistter.css";
-import { useState, useEffect } from "react";
-import { FaUser, FaLock, FaEnvelope, FaHome } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { FaUser, FaLock, FaEnvelope, FaPhone } from "react-icons/fa";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import api from "../../services/api";
 
 const Register = () => {
-  const [form, setForm] = useState({
-    UserName: "",
-    Email: "",
-    Password: "",
-    IsAdmin: false,
-  });
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
-  // Handle changes
+  const [form, setForm] = useState({
+    fullName: "",
+    phone: "",
+    email: "",
+    password: "",
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError("");
 
     try {
-      const response = await fetch(
-        "http://localhost/SmartKey/Backend/api/users/",
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(form),
-        }
-      );
-
-      if (!response.ok) {
-        alert("Failed to add user: \nUserName or Email Already Exist");
-        throw new Error(response.status);
-      }
-
-      // const result = await response.json(); // Fails if response is not valid JSON
-      alert("User added successfully");
-    } catch (error) {
-      console.error("Failed to add user:", error);
+      const res = await api.post("/auth/register", form);
+      const { token, user } = res.data;
+      login(token, user);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err?.response?.data?.message || "حدث خطأ أثناء إنشاء الحساب");
+    } finally {
+      setLoading(false);
     }
   };
-  return (
-    <div className={`body-login wrapper active`}>
-      <div className=" form-box register">
-        <form onSubmit={handleSubmit} className="formRegister">
-          <Link to={"/"}>
-            {" "}
-            <FaHome className="ReturnToHome" />
-          </Link>
-          <h1 className="text-black">تسجيل </h1>
-          <div className="input-box">
-            <input
-              name="UserName"
-              value={form.UserName}
-              onChange={handleChange}
-              placeholder="User Name"
-              required
-            />
-            <FaUser className="icon" />
-          </div>
-          <div className="input-box">
-            <input
-              name="Email"
-              type="Email"
-              value={form.Email}
-              onChange={handleChange}
-              placeholder="Email"
-              required
-            />
 
-            <FaEnvelope className="icon" />
-          </div>
-          <div className="input-box">
-            <input
-              name="Password"
-              type="Password"
-              value={form.Password}
-              onChange={handleChange}
-              placeholder="Password"
-              required
-            />
-            <FaLock className="icon" />
-          </div>
-          <div className="remeber-forgot">
-            <label>
-              {" "}
-              <input type="checkbox" />اوافق على شروط
-            </label>
-          </div><div>
-            
-          </div>
-          <button type="submit">تسجيل</button>
-          <div className="register-link">
-            <p>  إنشاء حساب جديد ؟ <Link to={"/login"}  >تسجيل دخول</Link>
-            </p>
-          </div>
+  return (
+    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-10">
+      <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8">
+        <h1 className="text-3xl font-bold text-center text-gray-800 dark:text-white mb-6">إنشاء حساب</h1>
+
+        {error && (
+          <p role="alert" className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-center mb-4">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {[
+            { name: "fullName", type: "text",     placeholder: "الاسم الكامل",        icon: <FaUser /> },
+            { name: "phone",    type: "tel",      placeholder: "رقم الهاتف",           icon: <FaPhone /> },
+            { name: "email",    type: "email",    placeholder: "البريد الإلكتروني",    icon: <FaEnvelope /> },
+            { name: "password", type: "password", placeholder: "كلمة المرور",          icon: <FaLock /> },
+          ].map(({ name, type, placeholder, icon }) => (
+            <div key={name} className="relative">
+              <span className="absolute right-3 top-3.5 text-gray-400">{icon}</span>
+              <input
+                name={name} type={type} value={form[name]}
+                onChange={handleChange} placeholder={placeholder}
+                required disabled={loading}
+                className="w-full border rounded-xl pr-10 px-4 py-3 dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              />
+            </div>
+          ))}
+
+          <button
+            type="submit" disabled={loading}
+            className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors text-lg mt-1"
+          >
+            {loading ? "جارٍ إنشاء الحساب..." : "إنشاء الحساب"}
+          </button>
         </form>
+
+        <p className="text-center text-gray-600 dark:text-gray-300 mt-5">
+          لديك حساب بالفعل؟{" "}
+          <Link to="/login" className="text-sky-600 font-semibold hover:underline">تسجيل الدخول</Link>
+        </p>
       </div>
     </div>
   );
