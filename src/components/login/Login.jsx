@@ -1,68 +1,78 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { toast } from "react-toastify";
-import "./LoginRegistter.css";
 import { FaUser, FaLock, FaHome } from "react-icons/fa";
+import { useAuth } from "../../context/AuthContext";
+import api from "../../services/api";
+import "./LoginRegistter.css";
 
+/**
+ * Login
+ *
+ * Production-ready login page.
+ *
+ * - Uses the shared axios instance (`src/services/api.js`).
+ * - Calls `POST /auth/login` with `{ email, password }`.
+ * - Hands the returned `{ token, user }` to AuthContext.login() so the session
+ *   is stored globally (token + user persisted by the context, never touched here).
+ * - Redirects admins to `/Dashboard`, regular users to `/`.
+ * - Shows backend error messages under the form and disables the button while loading.
+ */
 const Login = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    // Clear any previous error as soon as the user edits a field.
+    if (error) setError("");
   };
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
+    setLoading(true);
     try {
-      const response = await fetch(
-        "https://med-api-wine.vercel.app/api/users/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            Email: form.email.trim(),
-            Password: form.password.trim(),
-          }),
-        }
-      );
+      // The axios response interceptor already unwraps `response.data`, so `res`
+      // here is the backend body: { success, message, data }.
+      const res = await api.post("/auth/login", {
+        email: form.email.trim(),
+        password: form.password.trim(),
+      });
 
-      const data = await response.json();
+      const { token, user } = res.data;
 
-      if (!response.ok) {
-        toast.error(data.message || "Login failed");
-        return;
+      // Store the session globally via AuthContext (handles persistence).
+      login(token, user);
+
+      // Role-based redirect.
+      if (user?.role === "admin") {
+        navigate("/Dashboard", { replace: true });
+      } else {
+        navigate("/", { replace: true });
       }
-
-      // ✅ SUCCESS
-      console.log("Login success:", data);
-
-      // ✅ STORE TOKEN (VERY IMPORTANT)
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data));
-
-      toast.success("Login successful");
-
-      // ✅ NAVIGATE ONCE
-      navigate("/Dashboard", { replace: true });
-    } catch (error) {
-      console.error(error);
-      toast.error("Server connection error");
+    } catch (err) {
+      // Prefer the backend's error message, fall back to a generic one.
+      const message =
+        err?.response?.data?.message || "Login failed";
+      setError(message);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="body-login wrapper">
-      <div className="form-box ">
-        <form className="formLogin" onSubmit={handleLogin}>
+      <div className="form-box">
+        <form className="formLogin" onSubmit={handleSubmit}>
           <Link to="/">
             <FaHome className="ReturnToHome" />
           </Link>
@@ -77,6 +87,8 @@ const Login = () => {
               name="email"
               value={form.email}
               onChange={handleChange}
+              autoComplete="email"
+              disabled={loading}
             />
             <FaUser className="icon" />
           </div>
@@ -89,22 +101,46 @@ const Login = () => {
               name="password"
               value={form.password}
               onChange={handleChange}
+              autoComplete="current-password"
+              disabled={loading}
             />
             <FaLock className="icon" />
           </div>
 
+          {/* Error message */}
+          {error && (
+            <p
+              role="alert"
+              style={{
+                color: "#dc2626",
+                background: "#fee2e2",
+                border: "1px solid #fecaca",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                fontSize: "0.9rem",
+                textAlign: "center",
+                width: "100%",
+                marginBottom: "10px",
+              }}
+            >
+              {error}
+            </p>
+          )}
+
           <div className="remeber-forgot">
             <label>
-              <input type="checkbox" /> ذكرني
+              <input type="checkbox" disabled={loading} /> ذكرني
             </label>
             <a href="#">نسيت كلمة السر</a>
           </div>
 
-          <button type="submit ">تسجيل دخول</button>
+          <button type="submit" disabled={loading}>
+            {loading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
+          </button>
 
           <div className="register-link">
             <p>
-              هل لديك حساب ؟ <Link to="/register"> تسجيل </Link>
+              ليس لديك حساب؟ <Link to="/register">تسجيل</Link>
             </p>
           </div>
         </form>
